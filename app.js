@@ -105,8 +105,32 @@ function rowsHTML(lines) {
   }).join("") + "</div>";
 }
 const section = (title, html, right = "") => `<div class="sec-title"><span>${esc(title)}</span><span>${right}</span></div>${html}`;
-const phraseHTML = (list) => '<div class="group">' + list.map(([tr, local, say]) =>
-  `<div class="row ph"><div class="tx"><div class="lb">${esc(tr)}</div><div class="local">${esc(local)}</div><div class="say">Okunuşu: ${esc(say)}</div></div></div>`).join("") + "</div>";
+// One phrase card: Turkish on top, French (left) and Arabic (right) side by side, each with how to say it.
+// Tapping a card shows it full screen, to show to someone.
+const phraseCard = (cat, i, [tr, fr, frSay, ar, arSay]) =>
+  `<button class="pb" data-show="${cat}:${i}" data-q="${esc(tr + " " + fr + " " + ar)}">
+    <div class="pb-tr">${esc(tr)}</div>
+    <div class="pb-cols">
+      <div class="pb-col"><span class="pb-tag">🇫🇷 Fransızca</span><div class="pb-txt">${esc(fr)}</div><div class="pb-say">${esc(frSay)}</div></div>
+      <div class="pb-col ar"><span class="pb-tag">🇲🇦 Arapça</span><div class="pb-txt" dir="rtl" lang="ar">${esc(ar)}</div><div class="pb-say">${esc(arSay)}</div></div>
+    </div></button>`;
+const phraseCat = (id) => PHRASEBOOK.find((c) => c[0] === id);
+const phraseSection = (id, title) => {
+  const [cat, ic, name, list] = phraseCat(id);
+  return `<div class="pb-sec" id="pb-${cat}">` + section(title || `${ic} ${name}`, list.map((p, i) => phraseCard(cat, i, p)).join("")) + "</div>";
+};
+function showPhrase(key) {
+  const [cat, i] = key.split(":");
+  const [tr, fr, frSay, ar, arSay] = phraseCat(cat)[3][+i];
+  const v = document.createElement("div");
+  v.className = "pbshow";
+  v.innerHTML = `<div class="pbs-tr">${esc(tr)}</div>
+    <div class="pbs-fr">${esc(fr)}</div><div class="pbs-say">${esc(frSay)}</div>
+    <div class="pbs-ar" dir="rtl" lang="ar">${esc(ar)}</div><div class="pbs-say">${esc(arSay)}</div>
+    <button class="btn ghost">Kapat</button>`;
+  v.addEventListener("click", () => v.remove());
+  document.body.appendChild(v);
+}
 const navRow = (hash, icon, title) => `<a class="row nav" href="#${hash}"><div class="ic">${icon}</div><div class="tx">${esc(title)}</div><div class="go">›</div></a>`;
 
 // ---------- pages ----------
@@ -208,10 +232,16 @@ const PAGES = {
   "info/phone"() { return rowsHTML(INFO.phone); },
   "info/rules"() { return rowsHTML(INFO.rules); },
   "info/marrakech"() { return rowsHTML(INFO.marrakech); },
-  "info/phrases"() { return section("Günlük", phraseHTML(PHRASES)) + section("Taksi", phraseHTML(TAXI_PHRASES)); },
+  "info/phrases"() {
+    return `<input id="pbq" type="search" placeholder="Ara (ör. eczane, bilet, helal)">
+      <div class="chips">${PHRASEBOOK.map(([c, ic, n]) => `<a href="#info/phrases" data-jump="pb-${c}">${ic} ${esc(n)}</a>`).join("")}</div>
+      <div class="foot">Karta dokununca büyük açılır: karşıdakine gösterin.</div>` +
+      PHRASEBOOK.map(([c]) => phraseSection(c)).join("") +
+      `<div class="foot">${esc(PHRASE_NOTE)}</div>`;
+  },
   "info/emergency"() {
     return section("Dokun ve ara", rowsHTML(INFO.emergency)) + section("Sağlık", rowsHTML(INFO.health)) +
-      section("Söyle", phraseHTML([["Doktor lazım", "J'ai besoin d'un médecin", "Je bözuen dön medsen"], ["Ambulans çağırın", "Appelez une ambulance", "Aplö ün ambülans"]]));
+      phraseSection("health", "Söyle / göster");
   },
   "info/taxicard"() {
     const c = TRIP.hotelCard;
@@ -234,7 +264,7 @@ const PAGES = {
         <a class="row link" href="https://apps.apple.com/gb/app/id368677368" target="_blank" rel="noopener"><div class="ic">🚘</div><div class="tx vl">Uber'i App Store'da aç</div></a></div>`) +
       `<div class="foot">Evde Wi-Fi'de kur ve telefon numaranla kaydol. Fas'ta internet için e-SIM gerekir.</div>` +
       section("Nasıl gidip gelinir, kazıklanmadan", rowsHTML(INFO.getAround)) +
-      section("Taksiciye söyle / göster", phraseHTML(TAXI_PHRASES)) +
+      phraseSection("taxi", "Taksiciye söyle / göster") +
       `<div class="group" style="margin-top:14px"><a class="row link" href="${TRIP.hotelMaps}" target="_blank" rel="noopener"><div class="ic">📍</div><div class="tx vl">Otele yol tarifi (Apple Haritalar)</div></a></div>` +
       `<div class="foot">${esc(TRIP.offlineMapTip)}</div>`;
   },
@@ -499,7 +529,17 @@ function render() {
   if (r === "money") wireConverter();
   if (r === "info/notes") $("#notes").addEventListener("input", (e) => { S.notes = e.target.value; save(); });
   if (r === "info/flights") $("#booking").addEventListener("input", (e) => { S.booking = e.target.value; save(); });
+  if (r === "info/phrases") $("#pbq").addEventListener("input", (e) => filterPhrases(e.target.value));
   if (r === "list") $("#newItem").addEventListener("keydown", (e) => { if (e.key === "Enter") addCustom(); });
+}
+// Search in the phrase book: hide cards that do not match, and sections with no cards left.
+// Simple text for search: lower case, Turkish letters to plain (ı→i, ş→s, ç→c …), so any typing matches.
+const plainText = (s) => s.toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFD").replace(/[̀-ͯ]/g, "");
+function filterPhrases(text) {
+  const q = plainText(text.trim());
+  document.querySelectorAll(".pb").forEach((card) => { card.hidden = q !== "" && !plainText(card.dataset.q).includes(q); });
+  document.querySelectorAll(".pb-sec").forEach((s) => { s.hidden = !s.querySelector(".pb:not([hidden])"); });
+  $(".chips").hidden = q !== "";
 }
 function wireConverter() {
   const mad = $("#mad"), g = $("#gbp");
@@ -517,8 +557,15 @@ window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); }
 $("#back").addEventListener("click", () => { location.hash = "#" + route().split("/")[0]; });
 
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-toggle],[data-delcustom],[data-delexp],[data-action],[data-opendoc]");
+  const t = e.target.closest("[data-toggle],[data-delcustom],[data-delexp],[data-action],[data-opendoc],[data-show],[data-jump]");
   if (!t) return;
+  if (t.dataset.show) { showPhrase(t.dataset.show); return; }
+  if (t.dataset.jump) {
+    e.preventDefault();
+    const el = document.getElementById(t.dataset.jump);
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 60, behavior: "smooth" });
+    return;
+  }
   if (t.dataset.delcustom) { e.stopPropagation(); S.custom = S.custom.filter((c) => c.id !== t.dataset.delcustom); S.checked = S.checked.filter((x) => x !== "custom." + t.dataset.delcustom); save(); render(); return; }
   if (t.dataset.delexp) { if (confirm("Bu harcama silinsin mi?")) { S.expenses = S.expenses.filter((x) => x.id !== t.dataset.delexp); save(); render(); } return; }
   if (t.dataset.toggle) { toggle(t.dataset.toggle); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
