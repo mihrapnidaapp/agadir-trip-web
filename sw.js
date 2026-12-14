@@ -1,5 +1,5 @@
 // Offline cache for the Agadir web app. Bump VERSION when any file changes.
-const VERSION = "agadir-v5";
+const VERSION = "agadir-v6";
 const FILES = ["./", "index.html", "style.css", "data.js", "app.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "namaz-agadir.ics"];
 
 self.addEventListener("install", (e) => {

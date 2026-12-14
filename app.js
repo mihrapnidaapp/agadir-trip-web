@@ -107,9 +107,10 @@ function rowsHTML(lines) {
 const section = (title, html, right = "") => `<div class="sec-title"><span>${esc(title)}</span><span>${right}</span></div>${html}`;
 // One phrase card: Turkish on top, French (left) and Arabic (right) side by side, each with how to say it.
 // Tapping a card shows it full screen, to show to someone.
-const phraseCard = (cat, i, [tr, fr, frSay, ar, arSay]) =>
-  `<button class="pb" data-show="${cat}:${i}" data-q="${esc(tr + " " + fr + " " + ar)}">
+const phraseCard = (cat, i, [tr, en, fr, frSay, ar, arSay]) =>
+  `<button class="pb" data-show="${cat}:${i}" data-q="${esc(tr + " " + en + " " + fr + " " + ar)}">
     <div class="pb-tr">${esc(tr)}</div>
+    <div class="pb-en">🇬🇧 ${esc(en)}</div>
     <div class="pb-cols">
       <div class="pb-col"><span class="pb-tag">🇫🇷 Fransızca</span><div class="pb-txt">${esc(fr)}</div><div class="pb-say">${esc(frSay)}</div></div>
       <div class="pb-col ar"><span class="pb-tag">🇲🇦 Arapça</span><div class="pb-txt" dir="rtl" lang="ar">${esc(ar)}</div><div class="pb-say">${esc(arSay)}</div></div>
@@ -121,10 +122,10 @@ const phraseSection = (id, title) => {
 };
 function showPhrase(key) {
   const [cat, i] = key.split(":");
-  const [tr, fr, frSay, ar, arSay] = phraseCat(cat)[3][+i];
+  const [tr, en, fr, frSay, ar, arSay] = phraseCat(cat)[3][+i];
   const v = document.createElement("div");
   v.className = "pbshow";
-  v.innerHTML = `<div class="pbs-tr">${esc(tr)}</div>
+  v.innerHTML = `<div class="pbs-tr">${esc(tr)}</div><div class="pbs-en">${esc(en)}</div>
     <div class="pbs-fr">${esc(fr)}</div><div class="pbs-say">${esc(frSay)}</div>
     <div class="pbs-ar" dir="rtl" lang="ar">${esc(ar)}</div><div class="pbs-say">${esc(arSay)}</div>
     <button class="btn ghost">Kapat</button>`;
@@ -235,7 +236,8 @@ const PAGES = {
   "info/phrases"() {
     return `<input id="pbq" type="search" placeholder="Ara (ör. eczane, bilet, helal)">
       <div class="chips">${PHRASEBOOK.map(([c, ic, n]) => `<a href="#info/phrases" data-jump="pb-${c}">${ic} ${esc(n)}</a>`).join("")}</div>
-      <div class="foot">Karta dokununca büyük açılır: karşıdakine gösterin.</div>` +
+      <div class="foot">Karta dokununca büyük açılır: karşıdakine gösterin.<br>
+      <b>Arapça okunuş:</b> Türkçe harflerle, yazıldığı gibi okuyun. "e" harflerini çok kısa söyleyin: Faslılar bu sesleri neredeyse yutar ("tebib" aslında hızlı bir "tbib"). Siz "e" ile söyleseniz de anlaşılır. "Vaş" sorunun başına gelir, "mı?" demektir.</div>` +
       PHRASEBOOK.map(([c]) => phraseSection(c)).join("") +
       `<div class="foot">${esc(PHRASE_NOTE)}</div>`;
   },
