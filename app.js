@@ -300,7 +300,7 @@ const PAGES = {
   },
   "info/docs"() {
     return `<button class="btn" data-action="addDoc">➕ Belge ekle (fotoğraf çek, seç veya yapıştır)</button>
-      <div class="foot">Pasaport, biniş kartları, sigorta, reçeteler, Jet2 rezervasyon ve transfer belgesi, otel kartı… İnternetsiz açılır, sadece bu telefonda saklanır.</div>
+      <div class="foot">Pasaport, biniş kartları, sigorta, reçeteler, Jet2 rezervasyon ve transfer belgesi, otel kartı… İnternetsiz açılır, sadece bu telefonda saklanır.<br>Adını veya türünü değiştirmek için belgeyi açıp ✏️ düğmesine dokunun.</div>
       <div id="doclist"><div class="muted">Yükleniyor…</div></div>`;
   },
 };
@@ -465,6 +465,30 @@ function addDocSheet() {
   sh.querySelectorAll(".dfile").forEach((inp) => inp.addEventListener("change", (e) => saveFiles([...e.target.files])));
 }
 
+// Change a document's name and kind. The file itself stays the same.
+function editDocSheet(d, onSaved) {
+  const sh = document.createElement("div");
+  sh.className = "sheet";
+  sh.style.zIndex = 40;                       // above the document viewer
+  sh.innerHTML = `<div class="in"><b style="font-size:18px">Belgeyi düzenle</b>
+    <input id="etitle" value="${esc(d.title)}" placeholder="Belge adı">
+    <select id="ekind">${DOC_KINDS.map(([k, ic, n]) => `<option value="${k}"${k === d.kind ? " selected" : ""}>${ic} ${n}</option>`).join("")}</select>
+    <button class="btn" data-ok>Kaydet</button><button class="btn ghost" data-close>Vazgeç</button></div>`;
+  document.body.appendChild(sh);
+  const input = sh.querySelector("#etitle");
+  input.focus();
+  input.select();
+  const saveIt = async () => {
+    const title = input.value.trim() || d.title, kind = sh.querySelector("#ekind").value;
+    await DB.put({ ...d, title, kind });
+    sh.remove();
+    onSaved({ title, kind });
+  };
+  sh.querySelector("[data-ok]").onclick = saveIt;
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") saveIt(); });
+  sh.addEventListener("click", (e) => { if (e.target === sh || e.target.hasAttribute("data-close")) sh.remove(); });
+}
+
 async function openDoc(id) {
   const d = await DB.get(id);
   if (!d) return;
@@ -473,7 +497,7 @@ async function openDoc(id) {
   v.className = "viewer";
   const isImg = d.type.startsWith("image/");
   v.innerHTML = `<div class="vbar"><button data-close>Kapat</button><b>${esc(d.title)}</b>
-      ${isImg ? "" : "<button data-full>Aç</button>"}<button data-share>Paylaş</button><button data-del>Sil</button></div>
+      <button data-edit aria-label="Adı değiştir">✏️</button>${isImg ? "" : "<button data-full>Aç</button>"}<button data-share>Paylaş</button><button data-del aria-label="Sil">🗑️</button></div>
     <div class="vbody">${isImg ? `<img src="${url}" alt="">` : `<iframe src="${url}"></iframe>`}</div>`;
   document.body.appendChild(v);
   const close = () => { URL.revokeObjectURL(url); v.remove(); };
@@ -481,6 +505,11 @@ async function openDoc(id) {
   // iOS shows only the first PDF page inside an iframe: open it in the full PDF viewer.
   if (!isImg) v.querySelector("[data-full]").onclick = () => window.open(url, "_blank");
   v.querySelector("[data-del]").onclick = async () => { if (confirm("Bu belge silinsin mi?")) { await DB.del(id); close(); renderDocs(); } };
+  v.querySelector("[data-edit]").onclick = () => editDocSheet(d, (saved) => {
+    d.title = saved.title; d.kind = saved.kind;
+    v.querySelector(".vbar b").textContent = saved.title;
+    renderDocs();
+  });
   v.querySelector("[data-share]").onclick = async () => {
     const ext = isImg ? (d.type.split("/")[1] || "jpg") : "pdf";
     const file = new File([d.blob], d.title + "." + ext, { type: d.type });
