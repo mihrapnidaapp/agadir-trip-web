@@ -10,6 +10,15 @@ const TRIP = {
   jet2Phone: "+441138870350", jet2PhoneText: "+44 113 887 0350",
   hotelPhone: "+212529080116", hotelPhoneText: "+212 529 080 116",
   hotelMaps: "https://maps.apple.com/?q=Amadil%20Ocean%20Club%20Agadir",
+  // Card to show a taxi driver. Address from booking sites: Chemin des Dunes, Secteur Touristique, Agadir 80000.
+  hotelCard: {
+    fr: "Hôtel Amadil Ocean Club",
+    ar: "فندق أماديل أوشن كلوب",
+    addrFr: "Chemin des Dunes, Secteur Touristique, Agadir",
+    addrAr: "طريق الكثبان، المنطقة السياحية، أكادير",
+    meterFr: "Le compteur, s'il vous plaît",
+    meterAr: "شغّل العداد من فضلك",
+  },
   offlineMapTip: "İnternetsiz harita için gitmeden önce evde Wi-Fi'de indir: Haritalar → sağ üstte profil resmin → Çevrimdışı Haritalar → Yeni Harita İndir → Agadir bölgesini seç (iOS 17 ve sonrası).",
 };
 

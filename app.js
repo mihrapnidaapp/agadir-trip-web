@@ -131,8 +131,11 @@ const PAGES = {
         <a class="tile" style="background:#0d7399" href="#info/docs"><span>📄</span>Belgeler</a>
         <a class="tile" style="background:#2e9e4f" href="#info/places"><span>🗺️</span>Harita</a>
         <a class="tile" style="background:#e8862a" href="#info/taxi"><span>🚕</span>Taksi</a>
+        <a class="tile" style="background:#1b1b1f" href="#info/taxicard"><span>🏨</span>Taksi kartı</a>
+        <a class="tile" style="background:#5856d6" href="${TRIP.hotelMaps}" target="_blank" rel="noopener"><span>📍</span>Otel haritası</a>
         <a class="tile" style="background:#d33" href="tel:${TRIP.jet2Phone}"><span>📞</span>Jet2'yi ara</a>
-        <a class="tile" style="background:#5856d6" href="${TRIP.hotelMaps}" target="_blank" rel="noopener"><span>🏨</span>Otel haritası</a>
+        <a class="tile" style="background:#1f7a5a" href="#info/prayer"><span>🕌</span>Namaz</a>
+        <a class="tile" style="background:#8a6d1f" href="#info/qibla"><span>🧭</span>Kıble</a>
         <a class="tile" style="background:#a31515" href="#info/emergency"><span>🚑</span>Acil</a>
       </div>
       <div class="card"><h3>📅 ${day ? (day[0] === key ? "Bugün: " + esc(day[2]) : "Sıradaki: " + esc(day[1])) : "Plan"}</h3>
@@ -210,8 +213,23 @@ const PAGES = {
     return section("Dokun ve ara", rowsHTML(INFO.emergency)) + section("Sağlık", rowsHTML(INFO.health)) +
       section("Söyle", phraseHTML([["Doktor lazım", "J'ai besoin d'un médecin", "Je bözuen dön medsen"], ["Ambulans çağırın", "Appelez une ambulance", "Aplö ün ambülans"]]));
   },
+  "info/taxicard"() {
+    const c = TRIP.hotelCard;
+    return `<div class="taxicard">
+        <div class="tc-fr">${esc(c.fr)}</div>
+        <div class="tc-ar" dir="rtl" lang="ar">${esc(c.ar)}</div>
+        <div class="tc-addr">${esc(c.addrFr)}</div>
+        <div class="tc-addr" dir="rtl" lang="ar">${esc(c.addrAr)}</div>
+        <div class="tc-meter">${esc(c.meterFr)}<br><span dir="rtl" lang="ar">${esc(c.meterAr)}</span></div>
+      </div>
+      <div class="group" style="margin-top:14px">
+        <a class="row link" href="tel:${TRIP.hotelPhone}"><div class="ic">📞</div><div class="tx"><div class="lb">Şoför yolu bilmezse oteli arasın</div><div class="vl">${esc(TRIP.hotelPhoneText)}</div></div></a>
+        <a class="row link" href="${TRIP.hotelMaps}" target="_blank" rel="noopener"><div class="ic">📍</div><div class="tx vl">Haritada göster</div></a></div>
+      <div class="foot">Telefonu şoföre çevirip gösterin. Ekran parlaklığını artırın.</div>`;
+  },
   "info/taxi"() {
-    return section("Uygulamalar", `<div class="group">
+    return `<a class="btn" href="#info/taxicard" style="display:block;text-align:center;text-decoration:none">🏨 Taksi kartı: şoföre göster</a>` +
+      section("Uygulamalar", `<div class="group">
         <a class="row link" href="https://apps.apple.com/gb/app/id780125801" target="_blank" rel="noopener"><div class="ic">🚗</div><div class="tx vl">inDrive'ı App Store'da aç</div></a>
         <a class="row link" href="https://apps.apple.com/gb/app/id368677368" target="_blank" rel="noopener"><div class="ic">🚘</div><div class="tx vl">Uber'i App Store'da aç</div></a></div>`) +
       `<div class="foot">Evde Wi-Fi'de kur ve telefon numaranla kaydol. Fas'ta internet için e-SIM gerekir.</div>` +
@@ -229,6 +247,9 @@ const PAGES = {
     const days = [];
     for (let i = 0; i < 8; i++) days.push(new Date(Date.UTC(2026, 11, 16 + i, 12)));
     return `<div class="group" style="margin-top:8px">${navRow("info/qibla", "🧭", "Kıble pusulası")}</div>` +
+      section("Bildirim", `<div class="group"><a class="row link" href="namaz-agadir.ics"><div class="ic">🔔</div><div class="tx"><div class="vl">Namaz vakitlerini Takvim'e ekle</div>
+        <div class="muted">Agadir'e inişten (16 Ara) dönüş uçağına (23 Ara) kadar. Her vakitte telefon uyarı verir.</div></div></a></div>`) +
+      `<div class="foot">Dokununca iPhone "Tümünü Ekle" der: Ekle'ye basın. Web uygulaması kendisi bildirim kuramadığı için Takvim kullanılır. Sonra silmek için Takvim'de etkinliğe dokunup "Etkinliği Sil".</div>` +
       section("Agadir, Fas saati (GMT)", '<div class="group">' + days.map((d) =>
         `<div class="row" style="display:block"><div class="lb">${d.toLocaleDateString("tr-TR", { timeZone: "UTC", day: "numeric", month: "long", weekday: "long" })}</div>
         <div class="prayers" style="margin-top:4px">${Prayer.times(d).map((p) => `<div><small>${p.name}</small><b>${hhmm(p.time)}</b></div>`).join("")}</div></div>`).join("") + "</div>") +
@@ -246,7 +267,7 @@ const PAGES = {
     return `<textarea id="notes" rows="16" placeholder="Rehberin telefonu, oda numarası, tur saati…">${esc(S.notes)}</textarea><div class="foot">Otomatik kaydedilir, sadece bu telefonda.</div>`;
   },
   "info/docs"() {
-    return `<button class="btn" data-action="addDoc">➕ Belge ekle (fotoğraf veya PDF)</button>
+    return `<button class="btn" data-action="addDoc">➕ Belge ekle (fotoğraf çek, seç veya yapıştır)</button>
       <div class="foot">Pasaport, biniş kartları, sigorta, reçeteler, Jet2 rezervasyon ve transfer belgesi, otel kartı… İnternetsiz açılır, sadece bu telefonda saklanır.</div>
       <div id="doclist"><div class="muted">Yükleniyor…</div></div>`;
   },
@@ -256,7 +277,7 @@ const TITLES = {
   today: "Agadir", plan: "Plan", list: "Kontrol listesi", money: "Para", info: "Bilgi",
   "info/docs": "Belgeler", "info/flights": "Uçuşlar", "info/hotel": "Otel", "info/transfer": "Transfer",
   "info/taxi": "Taksi ve ulaşım", "info/places": "Gezilecek yerler", "info/marrakech": "Marakeş turu",
-  "info/phrases": "Kelimeler", "info/prayer": "Namaz vakitleri", "info/qibla": "Kıble", "info/health": "Sağlık",
+  "info/phrases": "Kelimeler", "info/taxicard": "Taksi kartı", "info/prayer": "Namaz vakitleri", "info/qibla": "Kıble", "info/health": "Sağlık",
   "info/phone": "Telefon", "info/rules": "Kurallar", "info/notes": "Notlarım", "info/emergency": "Acil",
 };
 
@@ -366,22 +387,50 @@ function addDocSheet() {
   sh.innerHTML = `<div class="in"><b style="font-size:18px">Belge ekle</b>
     <select id="dkind">${DOC_KINDS.map(([k, ic, n]) => `<option value="${k}">${ic} ${n}</option>`).join("")}</select>
     <input id="dtitle" placeholder="Ad (ör. Dönüş biniş kartı - Eşim)">
-    <label class="btn" style="cursor:pointer">📷 Fotoğraf / PDF seç<input id="dfile" type="file" accept="image/*,application/pdf" multiple hidden></label>
-    <div class="muted">Jet2 e-postasındaki PDF'i önce Dosyalar'a kaydet, sonra buradan seç. Birden çok dosya seçersen her biri ayrı belge olur.</div>
+    <label class="btn" style="cursor:pointer">📷 Fotoğraf çek<input class="dfile" type="file" accept="image/*" capture="environment" hidden></label>
+    <label class="btn" style="cursor:pointer">🖼️ Fotoğraflardan seç<input class="dfile" type="file" accept="image/*" multiple hidden></label>
+    <label class="btn" style="cursor:pointer">📄 Dosyalardan seç (PDF)<input class="dfile" type="file" accept="application/pdf,image/*" multiple hidden></label>
+    <button class="btn" data-paste>📋 Panodan yapıştır</button>
+    <div class="muted" id="dmsg">Ekran görüntüsü veya bir yerden "Kopyala" dediğin fotoğraf "Panodan yapıştır" ile eklenir. Jet2 e-postasındaki PDF'i önce Dosyalar'a kaydet, sonra "Dosyalardan seç".</div>
     <button class="btn ghost" data-close>Kapat</button></div>`;
   document.body.appendChild(sh);
-  sh.addEventListener("click", (e) => { if (e.target === sh || e.target.hasAttribute("data-close")) sh.remove(); });
-  sh.querySelector("#dfile").addEventListener("change", async (e) => {
-    const files = [...e.target.files], kind = sh.querySelector("#dkind").value, title = sh.querySelector("#dtitle").value.trim();
+  const close = () => { document.removeEventListener("paste", onPaste); sh.remove(); };
+  async function saveFiles(files) {
+    if (!files.length) return;
+    const kind = sh.querySelector("#dkind").value, title = sh.querySelector("#dtitle").value.trim();
     const kindName = DOC_KINDS.find((k) => k[0] === kind)[2];
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
-      const name = title ? (files.length > 1 ? `${title} ${i + 1}` : title) : (f.name.replace(/\.[^.]+$/, "") || kindName);
+      const fileName = (f.name || "").replace(/\.[^.]+$/, "");
+      const name = title ? (files.length > 1 ? `${title} ${i + 1}` : title) : (fileName && fileName !== "image" ? fileName : kindName);
       await DB.put({ id: Date.now() + "-" + i, title: name, kind, type: f.type || "application/octet-stream", blob: f, added: Date.now() + i });
     }
-    sh.remove();
+    close();
     renderDocs();
+  }
+  // Paste: the "paste" event (keyboard / long press) and the button (Clipboard API, iOS shows a "Yapıştır" bubble).
+  function onPaste(e) {
+    const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/") || f.type === "application/pdf");
+    if (files.length) { e.preventDefault(); saveFiles(files); }
+  }
+  document.addEventListener("paste", onPaste);
+  sh.querySelector("[data-paste]").addEventListener("click", async () => {
+    const msg = sh.querySelector("#dmsg");
+    try {
+      const items = await navigator.clipboard.read();
+      const files = [];
+      for (const it of items) {
+        const t = it.types.find((x) => x.startsWith("image/") || x === "application/pdf");
+        if (t) files.push(new File([await it.getType(t)], "", { type: t }));
+      }
+      if (files.length) saveFiles(files);
+      else msg.textContent = "Panoda fotoğraf veya PDF yok. Önce fotoğrafa uzun basıp \"Kopyala\" de.";
+    } catch (err) {
+      msg.textContent = "Pano okunamadı. Fotoğrafı kopyala, sonra tekrar dene (iPhone \"Yapıştır\" balonu çıkarırsa ona dokun).";
+    }
   });
+  sh.addEventListener("click", (e) => { if (e.target === sh || e.target.hasAttribute("data-close")) close(); });
+  sh.querySelectorAll(".dfile").forEach((inp) => inp.addEventListener("change", (e) => saveFiles([...e.target.files])));
 }
 
 async function openDoc(id) {

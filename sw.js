@@ -1,6 +1,6 @@
 // Offline cache for the Agadir web app. Bump VERSION when any file changes.
-const VERSION = "agadir-v3";
-const FILES = ["./", "index.html", "style.css", "data.js", "app.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png"];
+const VERSION = "agadir-v4";
+const FILES = ["./", "index.html", "style.css", "data.js", "app.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "namaz-agadir.ics"];
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser HTTP cache, so a new VERSION always stores fresh files.
